@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="page-header">
+    <a href="/teacher?teacher_id={{ teacher_id }}" class="back-link">← Back to Dashboard</a>
+    <h1>Review Feedback</h1>
+</div>
+
+<div class="essay-info card">
+    <div class="essay-meta">
+        <span><strong>Student:</strong> {{ essay.student_name or 'Anonymous' }}</span>
+        <span><strong>Title:</strong> {{ essay.title or 'Untitled' }}</span>
+        <span><strong>Level:</strong> <span class="badge badge-level">{{ essay.level }}</span></span>
+        <span><strong>Submitted:</strong> {{ essay.created_at[:16] }}</span>
+    </div>
+</div>
+
+<div class="essay-content card">
+    <h3>Student's Essay</h3>
+    <div class="essay-text">{{ essay.content }}</div>
+</div>
+
+<div class="feedback-section">
+    <div class="feedback-header">
+        <h2>Feedback Items ({{ feedback|length }})</h2>
+        <p class="feedback-instructions">
+            💡 <strong>Your corrections teach the AI.</strong> Edit explanations/suggestions, accept good ones, or delete bad ones.
+            Over time, the AI adapts to your teaching style.
+        </p>
+    </div>
+
+    {% if feedback %}
+        {% for item in feedback %}
+        <div class="feedback-card" id="feedback-{{ item.id }}" data-category="{{ item.error_category }}">
+            <div class="feedback-card-header">
+                <div class="feedback-badges">
+                    <span class="badge badge-category cat-{{ item.error_category }}">{{ item.error_category }}</span>
+                    {% if item.severity == 'high' %}
+                    <span class="badge badge-severity severity-high">🔴 High</span>
+                    {% elif item.severity == 'medium' %}
+                    <span class="badge badge-severity severity-medium">🟡 Med</span>
+                    {% elif item.severity == 'low' %}
+                    <span class="badge badge-severity severity-low">⚪ Low</span>
+                    {% endif %}
+                    {% if item.teacher_edited %}
+                    <span class="badge badge-edited">✏️ Edited</span>
+                    {% endif %}
+                    {% if item.teacher_accepted %}
+                    <span class="badge badge-accepted">✅ Accepted</span>
+                    {% endif %}
+                </div>
+                <div class="feedback-actions">
+                    <form method="POST" action="/feedback/{{ item.id }}/accept" style="display:inline">
+                        <input type="hidden" name="teacher_id" value="{{ teacher_id }}">
+                        <input type="hidden" name="essay_id" value="{{ essay.id }}">
+                        <button type="submit" class="btn btn-icon" title="Accept — this feedback is good">✅</button>
+                    </form>
+                    <button type="button" class="btn btn-icon" onclick="toggleEdit({{ item.id }})" title="Edit this feedback">✏️</button>
+                    <form method="POST" action="/feedback/{{ item.id }}/delete" style="display:inline">
+                        <input type="hidden" name="teacher_id" value="{{ teacher_id }}">
+                        <input type="hidden" name="essay_id" value="{{ essay.id }}">
+                        <button type="submit" class="btn btn-icon btn-danger" title="Delete — this feedback is wrong or unnecessary" onclick="return confirm('Delete this feedback item? This teaches the AI to avoid similar suggestions.')">🗑️</button>
+                    </form>
+                </div>
+            </div>
+
+            {% if item.original_text %}
+            <div class="original-text">
+                <label>Original:</label>
+                <span class="text-highlight">{{ item.original_text }}</span>
+                → <span class="text-corrected">{{ item.corrected_text }}</span>
+            </div>
+            {% endif %}
+
+            <!-- Display mode -->
+            <div class="feedback-display" id="display-{{ item.id }}">
+                <div class="feedback-explanation">
+                    <label>Explanation:</label>
+                    <p>{{ item.explanation }}</p>
+                </div>
+                <div class="feedback-suggestion">
+                    <label>Suggestion:</label>
+                    <p>{{ item.suggestion }}</p>
+                </div>
+            </div>
+
+            <!-- Edit mode (hidden by default) -->
+            <div class="feedback-edit" id="edit-{{ item.id }}" style="display:none">
+                <form method="POST" action="/feedback/{{ item.id }}/edit">
+                    <input type="hidden" name="teacher_id" value="{{ teacher_id }}">
+                    <input type="hidden" name="essay_id" value="{{ essay.id }}">
+                    <input type="hidden" name="correction_type" value="edit">
+
+                    <div class="form-group">
+                        <label>Explanation:</label>
+                        <textarea name="corrected_explanation" rows="3" class="edit-textarea">{{ item.explanation }}</textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Suggestion:</label>
+                        <textarea name="corrected_suggestion" rows="2" class="edit-textarea">{{ item.suggestion }}</textarea>
+                    </div>
+                    <div class="edit-actions">
+                        <button type="submit" class="btn btn-primary">Save Correction 💾</button>
+                        <button type="button" class="btn btn-secondary" onclick="toggleEdit({{ item.id }})">Cancel</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="empty-state">
+            <p>No feedback generated for this essay.</p>
+        </div>
+    {% endif %}
+</div>
+
+<script>
+function toggleEdit(id) {
+    const display = document.getElementById('display-' + id);
+    const edit = document.getElementById('edit-' + id);
+    if (edit.style.display === 'none') {
+        edit.style.display = 'block';
+        display.style.display = 'none';
+    } else {
+        edit.style.display = 'none';
+        display.style.display = 'block';
+    }
+}
+</script>
+{% endblock %}

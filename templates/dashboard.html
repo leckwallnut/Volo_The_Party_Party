@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Teacher Dashboard</h1>
+    <p class="subtitle">Review and manage student essays & feedback.</p>
+</div>
+
+{% if preferences %}
+<div class="preferences-card">
+    <h3>🧠 Learned Preferences</h3>
+    <p class="prefs-note">These preferences are built from your corrections. They shape future AI feedback.</p>
+    <div class="prefs-grid">
+        {% for key, pref in preferences.items() %}
+        <div class="pref-item">
+            <span class="pref-key">{{ key }}</span>
+            <span class="pref-value">{{ pref.pref_value }}</span>
+            <span class="pref-confidence" title="Confidence based on {{ pref.times_applied }} applications">
+                {{ (pref.confidence * 100)|int }}% confident
+            </span>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<div class="essays-section">
+    <h2>Student Essays ({{ essays|length }})</h2>
+
+    {% if essays %}
+    <table class="essays-table">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Student</th>
+                <th>Title</th>
+                <th>Level</th>
+                <th>Submitted</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for essay in essays %}
+            <tr>
+                <td>#{{ essay.id }}</td>
+                <td>{{ essay.student_name or 'Anonymous' }}</td>
+                <td>{{ essay.title or 'Untitled' }}</td>
+                <td><span class="badge badge-level">{{ essay.level }}</span></td>
+                <td>{{ essay.created_at[:16] }}</td>
+                <td>
+                    <a href="/review/{{ essay.id }}?teacher_id={{ teacher_id }}" class="btn btn-small">Review Feedback →</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+        <p>No essays submitted yet. Share the submission page with your students!</p>
+        <a href="/" class="btn btn-primary">Go to Submission Page</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
